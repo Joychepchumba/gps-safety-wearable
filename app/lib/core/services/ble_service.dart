@@ -514,8 +514,8 @@ class BleService {
                         const Duration(seconds: 3),
                         onTimeout: () => null,
                       );
-                  final lat = pos?.latitude ?? -1.2907850038543573;
-                  final lon = pos?.longitude ?? 36.78176897301627;
+                  final lat = pos?.latitude ?? -1.266192064209385;
+                  final lon = pos?.longitude ?? 36.802477342226354;
                   final cleanHex = userId.replaceAll('-', '').padRight(8, '0').substring(0, 8).toLowerCase();
                   final beacon = BleDistressBeacon(
                     id: 'ble_${cleanHex}_${device.remoteId.str}',

@@ -131,8 +131,8 @@ class WearableController extends ChangeNotifier {
       guardianPhoneNumber = prefs.getString('pendant_guardian_phone') ?? '+254740034499';
       guardianPin = prefs.getString('pendant_guardian_pin') ?? '1234';
       isConnected = prefs.getBool('pendant_is_connected') ?? true;
-      lastLocatedLat = prefs.getDouble('pendant_last_lat') ?? -1.309250;
-      lastLocatedLng = prefs.getDouble('pendant_last_lng') ?? 36.812720;
+      lastLocatedLat = prefs.getDouble('pendant_last_lat') ?? -1.266192064209385;
+      lastLocatedLng = prefs.getDouble('pendant_last_lng') ?? 36.802477342226354;
       notifyListeners();
     } catch (_) {}
   }
@@ -299,8 +299,8 @@ class WearableController extends ChangeNotifier {
       }
     } catch (_) {}
 
-    lastLocatedLat ??= -1.309250;
-    lastLocatedLng ??= 36.812720;
+    lastLocatedLat ??= -1.266192064209385;
+    lastLocatedLng ??= 36.802477342226354;
     lastLocatedAt = DateTime.now();
 
     final prefs = await SharedPreferences.getInstance();

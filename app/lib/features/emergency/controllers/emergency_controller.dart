@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../models/panic_event_model.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/supabase_service.dart';
@@ -18,7 +20,15 @@ import '../../../core/services/sms_service.dart';
 import '../services/voice_activation_service.dart';
 import '../../contacts/controllers/contacts_controller.dart';
 
-enum EmergencyState { idle, triggered, countdown, sending, sent, failed, cancelled }
+enum EmergencyState {
+  idle,
+  triggered,
+  countdown,
+  sending,
+  sent,
+  failed,
+  cancelled,
+}
 
 enum TriggerMethod { button, appShake, pendantTouch, voiceKeyword }
 
@@ -43,7 +53,8 @@ class EmergencyController extends ChangeNotifier {
   bool get isVoiceActive => _voiceService.isListening;
   bool get isVoiceEnabled => _voiceService.isEnabled;
   String get voiceWakePhrase => _voiceService.wakePhrase;
-  String? get lastDetectedVoiceKeyword => _voiceService.lastDetectedKeyword.value;
+  String? get lastDetectedVoiceKeyword =>
+      _voiceService.lastDetectedKeyword.value;
 
   bool _isBatterySaverEnabled = false;
   bool get isBatterySaverEnabled => _isBatterySaverEnabled;
@@ -64,7 +75,8 @@ class EmergencyController extends ChangeNotifier {
     _pendantEventSub = _bleService.pendantEventStream.listen((event) async {
       final prefs = await SharedPreferences.getInstance();
       final ownerMode = prefs.getString('pendant_owner_mode') ?? 'adult';
-      final touchEnabled = prefs.getBool('pendant_touch_enabled') ?? (ownerMode == 'adult');
+      final touchEnabled =
+          prefs.getBool('pendant_touch_enabled') ?? (ownerMode == 'adult');
 
       if (event.isChildCallRequest) {
         debugPrint('[PENDANT] Child pressed Call-Parent button on pendant!');
@@ -89,10 +101,14 @@ class EmergencyController extends ChangeNotifier {
       if (event.isEmergencySos) {
         // In Child Mode, ignore accidental touch SOS triggers (0x01)
         if ((ownerMode == 'child' || !touchEnabled) && event.code == 0x01) {
-          debugPrint('[PENDANT] Touch trigger ignored because Child Mode / Touch Lock is active.');
+          debugPrint(
+            '[PENDANT] Touch trigger ignored because Child Mode / Touch Lock is active.',
+          );
           return;
         }
-        debugPrint('[PENDANT] Emergency SOS received over BLE (${event.reason})! Triggering SOS.');
+        debugPrint(
+          '[PENDANT] Emergency SOS received over BLE (${event.reason})! Triggering SOS.',
+        );
         await trigger(TriggerMethod.pendantTouch);
       }
     });
@@ -157,28 +173,33 @@ class EmergencyController extends ChangeNotifier {
         if (pos == null) return;
 
         // Refresh BLE SOS beacon with latest coordinates
-        final userId = _supabaseService.client.auth.currentUser?.id ??
+        final userId =
+            _supabaseService.client.auth.currentUser?.id ??
             '7426cae6-d358-4a02-9e2f-c7839a864e93';
-        unawaited(_bleService.startSosBeaconBroadcast(
-          latitude: pos.latitude,
-          longitude: pos.longitude,
-          userId: userId,
-          isPendantTrigger: lastTriggerMethod == TriggerMethod.pendantTouch,
-        ));
+        unawaited(
+          _bleService.startSosBeaconBroadcast(
+            latitude: pos.latitude,
+            longitude: pos.longitude,
+            userId: userId,
+            isPendantTrigger: lastTriggerMethod == TriggerMethod.pendantTouch,
+          ),
+        );
 
         final baseUrl = await AppConstants.getEffectiveBackendUrl();
-        await http.post(
-          Uri.parse('$baseUrl/alert/$id/location'),
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-          },
-          body: jsonEncode({
-            'latitude': pos.latitude,
-            'longitude': pos.longitude,
-            'accuracy_m': pos.accuracy,
-          }),
-        ).timeout(const Duration(seconds: 6));
+        await http
+            .post(
+              Uri.parse('$baseUrl/alert/$id/location'),
+              headers: {
+                'Content-Type': 'application/json',
+                'ngrok-skip-browser-warning': 'true',
+              },
+              body: jsonEncode({
+                'latitude': pos.latitude,
+                'longitude': pos.longitude,
+                'accuracy_m': pos.accuracy,
+              }),
+            )
+            .timeout(const Duration(seconds: 6));
       } catch (_) {}
     });
   }
@@ -191,14 +212,20 @@ class EmergencyController extends ChangeNotifier {
 
   void _initVoiceActivation() {
     // Matches Lindana f719c88: Wake phrase -> silent SMS alert + VoiceAlertSentDialog (NOT panic countdown screen)
-    _voiceService.init(onDetected: () {
-      debugPrint('[EmergencyController] Voice wake phrase detected! Sending silent alert.');
-      triggerSilentVoiceAlert();
-    }).then((_) {
-      if (_voiceService.isEnabled && !_isBatterySaverEnabled) {
-        _voiceService.startIfEnabled();
-      }
-    });
+    _voiceService
+        .init(
+          onDetected: () {
+            debugPrint(
+              '[EmergencyController] Voice wake phrase detected! Sending silent alert.',
+            );
+            triggerSilentVoiceAlert();
+          },
+        )
+        .then((_) {
+          if (_voiceService.isEnabled && !_isBatterySaverEnabled) {
+            _voiceService.startIfEnabled();
+          }
+        });
   }
 
   /// Dispatches a silent emergency alert when the user's wake phrase is detected
@@ -219,7 +246,9 @@ class EmergencyController extends ChangeNotifier {
   }
 
   Future<void> trigger(TriggerMethod method) async {
-    if (state == EmergencyState.triggered || state == EmergencyState.countdown) return;
+    if (state == EmergencyState.triggered || state == EmergencyState.countdown) {
+      return;
+    }
 
     // Pause background voice while in active Panic Mode (matches Lindana f719c88)
     unawaited(_voiceService.pause());
@@ -227,7 +256,9 @@ class EmergencyController extends ChangeNotifier {
     int configuredWindow = 10;
     try {
       final prefs = await SharedPreferences.getInstance();
-      configuredWindow = (prefs.getDouble('pendant_cancel_window_sec') ?? 10.0).round().clamp(5, 30);
+      configuredWindow = (prefs.getDouble('pendant_cancel_window_sec') ?? 10.0)
+          .round()
+          .clamp(5, 30);
     } catch (_) {}
 
     lastTriggerMethod = method;
@@ -238,8 +269,10 @@ class EmergencyController extends ChangeNotifier {
     final methodLabel = method == TriggerMethod.voiceKeyword
         ? 'Voice Keyword'
         : (method == TriggerMethod.appShake
-            ? 'Shake Motion'
-            : (method == TriggerMethod.pendantTouch ? 'Safety Pendant' : 'Emergency Button'));
+              ? 'Shake Motion'
+              : (method == TriggerMethod.pendantTouch
+                    ? 'Safety Pendant'
+                    : 'Emergency Button'));
 
     final detectedPhrase = method == TriggerMethod.voiceKeyword
         ? (_voiceService.lastDetectedKeyword.value ?? _voiceService.wakePhrase)
@@ -306,8 +339,8 @@ class EmergencyController extends ChangeNotifier {
       final userName = user?.userMetadata?['full_name'] ?? 'SafeLink User';
 
       // 1. Get real device location from LocationService (with fallback)
-      double lat = -1.309250; // Strathmore University
-      double lng = 36.812720;
+      double lat = -1.266192064209385; // Aspire Westlands
+      double lng = 36.802477342226354;
       double accuracy = 15.0;
 
       try {
@@ -316,9 +349,13 @@ class EmergencyController extends ChangeNotifier {
           lat = pos.latitude;
           lng = pos.longitude;
           accuracy = pos.accuracy;
-          debugPrint('[EMERGENCY] Real GPS lock acquired: $lat, $lng (accuracy: ${accuracy}m)');
+          debugPrint(
+            '[EMERGENCY] Real GPS lock acquired: $lat, $lng (accuracy: ${accuracy}m)',
+          );
         } else {
-          debugPrint('[EMERGENCY] GPS lock unavailable, using fallback coordinates');
+          debugPrint(
+            '[EMERGENCY] GPS lock unavailable, using fallback coordinates',
+          );
         }
       } catch (locErr) {
         debugPrint('[EMERGENCY] Location fetch error: $locErr');
@@ -329,18 +366,20 @@ class EmergencyController extends ChangeNotifier {
       final triggerMethodString = lastTriggerMethod == TriggerMethod.appShake
           ? 'app_shake'
           : (lastTriggerMethod == TriggerMethod.pendantTouch
-              ? 'pendant_touch'
-              : (lastTriggerMethod == TriggerMethod.voiceKeyword
-                  ? 'app_voice'
-                  : 'app_button'));
+                ? 'pendant_touch'
+                : (lastTriggerMethod == TriggerMethod.voiceKeyword
+                      ? 'app_voice'
+                      : 'app_button'));
 
       // 2. IMMEDIATELY start BLE SOS Beacon broadcast (works for both Phone & Pendant triggers!)
-      unawaited(_bleService.startSosBeaconBroadcast(
-        latitude: lat,
-        longitude: lng,
-        userId: userId,
-        isPendantTrigger: lastTriggerMethod == TriggerMethod.pendantTouch,
-      ));
+      unawaited(
+        _bleService.startSosBeaconBroadcast(
+          latitude: lat,
+          longitude: lng,
+          userId: userId,
+          isPendantTrigger: lastTriggerMethod == TriggerMethod.pendantTouch,
+        ),
+      );
       if (lastTriggerMethod != TriggerMethod.pendantTouch) {
         unawaited(_bleService.sendPendantCommand('CMD:SOS'));
       }
@@ -381,7 +420,9 @@ class EmergencyController extends ChangeNotifier {
       try {
         final List respondersRes = await _supabaseService.client
             .from('users')
-            .select('id, full_name, phone_number, is_community_responder, responder_status')
+            .select(
+              'id, full_name, phone_number, is_community_responder, responder_status',
+            )
             .eq('is_community_responder', true);
         nearbyResponders = List<Map<String, dynamic>>.from(respondersRes);
         alertedRespondersCount = nearbyResponders.length;
@@ -397,7 +438,9 @@ class EmergencyController extends ChangeNotifier {
             'location_accuracy_m': accuracy,
             'status': 'active',
             'emergency_contacts_notified': true,
-            'community_responders_alerted': alertedRespondersCount > 0 ? alertedRespondersCount : 1,
+            'community_responders_alerted': alertedRespondersCount > 0
+                ? alertedRespondersCount
+                : 1,
             'notes': lastTriggerMethod == TriggerMethod.pendantTouch
                 ? 'Triggered via SafeLink Pendant. BLE & Cloud Community Responders alerted.'
                 : 'Triggered via $triggerMethodString. BLE & Cloud Community Responders alerted.',
@@ -428,14 +471,18 @@ class EmergencyController extends ChangeNotifier {
                 .eq('id', activeId)
                 .select()
                 .single();
-            debugPrint('[EMERGENCY] Updated ongoing active panic event: $activeId');
+            debugPrint(
+              '[EMERGENCY] Updated ongoing active panic event: $activeId',
+            );
           } else {
             response = await _supabaseService.client
                 .from('panic_events')
                 .insert(eventData)
                 .select()
                 .single();
-            debugPrint('[EMERGENCY] Created new active panic event: ${response['id']}');
+            debugPrint(
+              '[EMERGENCY] Created new active panic event: ${response['id']}',
+            );
           }
 
           activeEvent = PanicEventModel.fromJson(response);
@@ -455,7 +502,9 @@ class EmergencyController extends ChangeNotifier {
               'distance_m': 240.0,
             };
           }).toList();
-          await _supabaseService.client.from('responder_alerts').upsert(
+          await _supabaseService.client
+              .from('responder_alerts')
+              .upsert(
                 alertsToInsert,
                 onConflict: 'panic_event_id,responder_id',
               );
@@ -463,7 +512,9 @@ class EmergencyController extends ChangeNotifier {
             '[EMERGENCY] Broadcast logged to ${nearbyResponders.length} community responders',
           );
         } catch (respErr) {
-          debugPrint('[EMERGENCY] Community responder broadcast notice: $respErr');
+          debugPrint(
+            '[EMERGENCY] Community responder broadcast notice: $respErr',
+          );
         }
       }
 
@@ -473,18 +524,23 @@ class EmergencyController extends ChangeNotifier {
           .map((r) => (r['phone_number'] ?? '').toString().trim())
           .where((p) => p.isNotEmpty && !p.startsWith('+254700'))
           .toList();
-      final allSmsPhones = <String>{...contactPhones, ...responderPhones}.toList();
+      final allSmsPhones = <String>{
+        ...contactPhones,
+        ...responderPhones,
+      }.toList();
 
       // 6. Dispatch Africa's Talking SMS with Live 3D Tracking link
       try {
         final smsService = sl<SmsService>();
-        unawaited(smsService.notifyEmergencyContacts(
-          allSmsPhones,
-          userName,
-          lat,
-          lng,
-          panicEventId: _panicEventId,
-        ));
+        unawaited(
+          smsService.notifyEmergencyContacts(
+            allSmsPhones,
+            userName,
+            lat,
+            lng,
+            panicEventId: _panicEventId,
+          ),
+        );
         debugPrint(
           '[EMERGENCY] Instant SMS dispatched via Africa\'s Talking to ${allSmsPhones.length} contacts/responders & police',
         );
@@ -500,13 +556,14 @@ class EmergencyController extends ChangeNotifier {
         triggerMethodString,
         contactsCount: allSmsPhones.length,
       );
-      final dispatchedMethodLabel = lastTriggerMethod == TriggerMethod.voiceKeyword
+      final dispatchedMethodLabel =
+          lastTriggerMethod == TriggerMethod.voiceKeyword
           ? 'Voice Keyword'
           : (lastTriggerMethod == TriggerMethod.appShake
-              ? 'Shake Motion'
-              : (lastTriggerMethod == TriggerMethod.pendantTouch
-                  ? 'Safety Pendant'
-                  : 'Emergency Button'));
+                ? 'Shake Motion'
+                : (lastTriggerMethod == TriggerMethod.pendantTouch
+                      ? 'Safety Pendant'
+                      : 'Emergency Button'));
 
       try {
         sl<NotificationService>().showDispatchedPopup(
@@ -519,21 +576,23 @@ class EmergencyController extends ChangeNotifier {
       try {
         final baseUrl = await AppConstants.getEffectiveBackendUrl();
         final backendUri = Uri.parse('$baseUrl/alert/app');
-        await http.post(
-          backendUri,
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-          },
-          body: jsonEncode({
-            'user_id': userId,
-            'trigger_method': triggerMethodString,
-            'latitude': lat,
-            'longitude': lng,
-            'accuracy_m': accuracy,
-            'emergency_contacts': allSmsPhones,
-          }),
-        ).timeout(const Duration(seconds: 5));
+        await http
+            .post(
+              backendUri,
+              headers: {
+                'Content-Type': 'application/json',
+                'ngrok-skip-browser-warning': 'true',
+              },
+              body: jsonEncode({
+                'user_id': userId,
+                'trigger_method': triggerMethodString,
+                'latitude': lat,
+                'longitude': lng,
+                'accuracy_m': accuracy,
+                'emergency_contacts': allSmsPhones,
+              }),
+            )
+            .timeout(const Duration(seconds: 5));
       } catch (backendError) {
         debugPrint('[BACKEND NOTICE] Backend sync optional: $backendError');
       }
@@ -552,13 +611,19 @@ class EmergencyController extends ChangeNotifier {
         // Resolve all active panic events for this user
         await _supabaseService.client
             .from('panic_events')
-            .update({'status': 'resolved', 'resolved_at': DateTime.now().toIso8601String()})
+            .update({
+              'status': 'resolved',
+              'resolved_at': DateTime.now().toIso8601String(),
+            })
             .eq('user_id', user.id)
             .eq('status', 'active');
       } else {
         await _supabaseService.client
             .from('panic_events')
-            .update({'status': 'resolved', 'resolved_at': DateTime.now().toIso8601String()})
+            .update({
+              'status': 'resolved',
+              'resolved_at': DateTime.now().toIso8601String(),
+            })
             .eq('id', panicEventId);
       }
     } catch (e) {
@@ -577,10 +642,12 @@ class EmergencyController extends ChangeNotifier {
   }
 
   void startShakeDetection() {
-    _shakeService.start(onShake: () {
-      debugPrint('[EmergencyController] Shake detected! Triggering SOS.');
-      trigger(TriggerMethod.appShake);
-    });
+    _shakeService.start(
+      onShake: () {
+        debugPrint('[EmergencyController] Shake detected! Triggering SOS.');
+        trigger(TriggerMethod.appShake);
+      },
+    );
     _updateBackgroundNotification();
     notifyListeners();
   }
@@ -625,7 +692,10 @@ class EmergencyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateVoiceSettings({required bool enabled, required String phrase}) async {
+  Future<void> updateVoiceSettings({
+    required bool enabled,
+    required String phrase,
+  }) async {
     await _voiceService.updateSettings(enabled: enabled, phrase: phrase);
     _updateBackgroundNotification();
     notifyListeners();

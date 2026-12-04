@@ -72,7 +72,7 @@ class _CommunityResponderScreenState extends State<CommunityResponderScreen> {
   final NotificationService _notificationService = sl<NotificationService>();
   final MapController _mapController = MapController();
 
-  LatLng _myLocation = const LatLng(-1.2907850038543573, 36.78176897301627); // Alina Harbour Apartments default
+  LatLng _myLocation = const LatLng(-1.266192064209385, 36.802477342226354); // Aspire Westlands default
   bool _hasLocationFix = false;
   bool _isScanningBle = false;
   bool _isLoadingCloud = false;

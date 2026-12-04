@@ -217,8 +217,8 @@ def get_tracking_html(
     js_name = json_lib.dumps(user_name)[1:-1].replace("'", r"\'").replace("</", r"<\/")
     token = mapbox_token or os.getenv("MAPBOX_WEB_TOKEN") or os.getenv("MAPBOX_ACCESS_TOKEN") or "pk.eyJ1Ijoiam95a2lwa2VtYm9pIiwiYSI6ImNtY2J2MmlpZTAxbWIya3NhaWV1aTh5MTkifQ.-nLBrGjd639RrXjdXHq3HA"
 
-    html = template.replace("-1.2907850038543573", f"{lat:.6f}")
-    html = html.replace("36.78176897301627", f"{lng:.6f}")
+    html = template.replace("-1.266192064209385", f"{lat:.6f}")
+    html = html.replace("36.802477342226354", f"{lng:.6f}")
     html = html.replace("'Joy Chepchumba'", f"'{js_name}'")
     html = html.replace("Joy Chepchumba", html_lib.escape(user_name))
     if panic_event_id:
@@ -337,7 +337,7 @@ async def update_panic_location(panic_event_id: str, loc: LocationUpdate, supaba
 
 
 @router.get("/track/live", response_class=HTMLResponse)
-async def view_live_tracking(lat: float = -1.2907850038543573, lng: float = 36.78176897301627, name: str = "SafeGuard User"):
+async def view_live_tracking(lat: float = -1.266192064209385, lng: float = 36.802477342226354, name: str = "SafeGuard User"):
     mapbox_token = os.getenv("MAPBOX_WEB_TOKEN") or os.getenv("MAPBOX_ACCESS_TOKEN") or os.getenv("MAPBOX_TOKEN") or "pk.eyJ1Ijoiam95a2lwa2VtYm9pIiwiYSI6ImNtY2J2MmlpZTAxbWIya3NhaWV1aTh5MTkifQ.-nLBrGjd639RrXjdXHq3HA"
     return get_tracking_html(
         lat=lat,
@@ -353,8 +353,8 @@ async def view_live_tracking(lat: float = -1.2907850038543573, lng: float = 36.7
 async def view_3d_tracking(panic_event_id: str, supabase: Client = Depends(get_supabase)):
     mapbox_token = os.getenv("MAPBOX_WEB_TOKEN") or os.getenv("MAPBOX_ACCESS_TOKEN") or os.getenv("MAPBOX_TOKEN") or "pk.eyJ1Ijoiam95a2lwa2VtYm9pIiwiYSI6ImNtY2J2MmlpZTAxbWIya3NhaWV1aTh5MTkifQ.-nLBrGjd639RrXjdXHq3HA"
     
-    lat = -1.2907850038543573
-    lng = 36.78176897301627
+    lat = -1.266192064209385
+    lng = 36.802477342226354
     status = "ACTIVE"
     user_name = "SafeGuard User in Distress"
     
@@ -362,8 +362,10 @@ async def view_3d_tracking(panic_event_id: str, supabase: Client = Depends(get_s
         event_res = supabase.table("panic_events").select("*").eq("id", panic_event_id).execute()
         if event_res.data:
             event = event_res.data[0]
-            lat = event.get("latitude", lat)
-            lng = event.get("longitude", lng)
+            if event.get("latitude") is not None:
+                lat = event["latitude"]
+            if event.get("longitude") is not None:
+                lng = event["longitude"]
             status = event.get("status", "active").upper()
             user_id = event.get("user_id")
             if user_id:

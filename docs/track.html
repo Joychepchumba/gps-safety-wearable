@@ -568,12 +568,12 @@
       </div>
       
       <div class="coords-bar">
-        <span>📍 Target: <span id="val-lat">-1.290785</span>, <span id="val-lng">36.781769</span></span>
+        <span>📍 Target: <span id="val-lat">-1.266192</span>, <span id="val-lng">36.802477</span></span>
         <span style="color:#64748b; font-size:10px;" id="accuracy-tag">±4.2m GPS accuracy</span>
       </div>
 
       <div class="btn-actions">
-        <a class="btn btn-maps" id="nav-btn" href="https://www.google.com/maps/dir/?api=1&destination=-1.2907850038543573,36.78176897301627" target="_blank">
+        <a class="btn btn-maps" id="nav-btn" href="https://www.google.com/maps/dir/?api=1&destination=-1.266192064209385,36.802477342226354" target="_blank">
           🚗 Live Route (Google Maps)
         </a>
         <a class="btn btn-call" href="tel:999">
@@ -596,13 +596,13 @@
     const hasIncidentCoords = params.has('lat') && params.has('lng');
     const incidentId = params.get('id') || params.get('session') || '';
     
-    // Default base coordinates (Alina Harbour / Strathmore area)
-    let curLat = parseFloat(params.get('lat') || '-1.2907850038543573');
-    let curLng = parseFloat(params.get('lng') || '36.78176897301627');
+    // Default base coordinates (Aspire Westlands, Nairobi)
+    let curLat = parseFloat(params.get('lat') || '-1.266192064209385');
+    let curLng = parseFloat(params.get('lng') || '36.802477342226354');
     
-    // Viewer / Receiver location (defaults to Strathmore watchpoint ~340m away if GPS blocked)
-    let viewerLat = parseFloat(params.get('resp_lat') || '-1.292550');
-    let viewerLng = parseFloat(params.get('resp_lng') || '36.783250');
+    // Viewer / Receiver location (defaults to Westlands watchpoint ~330m away if GPS blocked)
+    let viewerLat = parseFloat(params.get('resp_lat') || '-1.268350');
+    let viewerLng = parseFloat(params.get('resp_lng') || '36.804550');
     let hasLiveViewerGps = false;
 
     const rawName = params.get('name');
@@ -814,7 +814,7 @@
       }
 
       if (!navigator.geolocation) {
-        if (hint) hint.innerText = '📍 Browser geolocation unavailable (Using Strathmore Watchpoint)';
+        if (hint) hint.innerText = '📍 Browser geolocation unavailable (Using Westlands Watchpoint)';
         refreshDistanceUI();
         return;
       }
